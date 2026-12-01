@@ -1,0 +1,31 @@
+# The Signal Desk — Multi-Model Text Triage & Distribution-Shift Stress Test
+
+**Live Demo (Streamlit Community Cloud):** https://tkomfcnqfddungikaq5c4k.streamlit.app/  
+**Fine-Tuned Model (Hugging Face Hub):** https://huggingface.co/snehmehta1816/signal-desk-distilbert  
+
+## Overview
+**The Signal Desk** classifies incoming scientific abstracts into four research domains (**Computer Vision**, **Computational Linguistics**, **Econometrics**, and **Neurons & Cognition**) and evaluates how reliably classical, recurrent, and transformer models hold up under **temporal distribution shift** (training on 2021–2022 papers and stress-testing on 2025–2026 papers). It also implements a **confidence-based abstention gate ("I don't know")** to prevent overconfident errors on shifted inputs.
+
+## Dataset Sources & Splits
+All data was collected directly via the official **arXiv API** (`arxiv` Python package) using primary category tags (`cs.CV`, `cs.CL`, `econ.EM`, `q-bio.NC`), with zero personal identifiers (authors or emails) collected:
+* **Main Dataset (`data/main_dataset.csv`):** 2,600 abstracts from **2021–2022** (650 per class), deduplicated and stratified 70% / 15% / 15% (`random_state=42`) into `train.csv` (1,820), `val.csv` (390), and `test.csv` (390).
+* **Shifted Stress-Test Dataset (`data/shifted_clean.csv`):** 320 unseen abstracts from **2025–2026** (80 per class), verified to have zero overlap with the main dataset and used strictly for out-of-distribution evaluation.
+
+## Model Comparison & Stress-Test Results
+
+| Model | Original Test Macro-F1 (2021–2022) | Shifted Test Macro-F1 (2025–2026) | Performance Drop |
+| :--- | :---: | :---: | :---: |
+| **A. Classical Baseline** (`TF-IDF (1,2)-grams + LogisticRegression`) | 0.9718 | 0.9005 | -0.0713 |
+| **B. Deep Recurrent** (`PyTorch Bidirectional LSTM + Mean/Max Pool`) | 0.9385 | 0.7794 | -0.1590 |
+| **C. Fine-Tuned Transformer** (`distilbert-base-uncased`) | 0.9564 | **0.9006** | **-0.0557** |
+
+### Stress-Test Analysis
+The **PyTorch Bi-LSTM** suffered the steepest drop (`-0.1590` F1) because training word embeddings from scratch on ~1,820 abstracts overfits to 2021–2022 phrasing and maps novel 2025–2026 terminology to `<UNK>`. **TF-IDF + Logistic Regression** achieved the highest in-distribution score (`0.9718`) via exact surface keyword weights, but dropped `0.0713` points as newer research terminology emerged. **Fine-Tuned DistilBERT** was the most resilient under temporal shift (`0.9006` shifted Macro-F1, smallest drop of `-0.0557`), leveraging pre-trained self-attention and WordPiece subword tokenization to generalize across unseen terms.
+
+## Bonus: Confidence Abstention ("I Don't Know") on Shifted Data
+Applying a softmax confidence threshold $\tau$ on DistilBERT's predictions improves precision on the shifted 2025–2026 test set by abstaining on ambiguous or out-of-distribution inputs:
+
+| Confidence Threshold ($\tau$) | Answered (%) | Macro Precision (Answered) | Macro F1 (Answered) |
+| :--- | :---: | :---: | :---: |
+| No Abstain ($\tau = 0.00$) | 100.0% | 0.9041 | 0.9006 |
+| $\tau = 0.60$ | 97.
