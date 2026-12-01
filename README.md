@@ -28,4 +28,27 @@ Applying a softmax confidence threshold $\tau$ on DistilBERT's predictions impro
 | Confidence Threshold ($\tau$) | Answered (%) | Macro Precision (Answered) | Macro F1 (Answered) |
 | :--- | :---: | :---: | :---: |
 | No Abstain ($\tau = 0.00$) | 100.0% | 0.9041 | 0.9006 |
-| $\tau = 0.60$ | 97.
+| $\tau = 0.60$ | 97.8% | 0.9143 | 0.9111 |
+| $\tau = 0.75$ | 95.6% | 0.9192 | 0.9157 |
+| **$\tau = 0.85$ (Deployed)** | **92.2%** | **0.9309** | **0.9290** |
+| $\tau = 0.90$ | 89.1% | 0.9385 | 0.9370 |
+
+## Repository Structure
+```text
+the-signal-desk/
+├── app/
+│   ├── app.py                        # Streamlit web app with confidence abstention slider
+│   └── requirements.txt              # Deployment dependencies (CPU PyTorch, Transformers, Streamlit)
+├── data/
+│   ├── main_dataset.csv              # Raw 2021–2022 arXiv abstracts (2,600 rows)
+│   ├── shifted_dataset.csv           # Raw 2025–2026 arXiv abstracts (320 rows)
+│   ├── train.csv / val.csv / test.csv # Stratified 70/15/15 splits
+│   └── shifted_clean.csv             # Cleaned out-of-distribution test set
+├── notebooks/
+│   ├── 01_eda_and_cleaning.ipynb     # Dual-track cleaning, EDA plots, and stratified splits
+│   ├── 02_classical_baseline.ipynb   # TF-IDF + Logistic Regression baseline
+│   ├── 03_lstm_pytorch.ipynb         # PyTorch Bidirectional LSTM with mean/max pooling
+│   └── 04_transformer_and_eval.ipynb # DistilBERT fine-tuning, 10 error analyses, and abstention bonus
+├── scripts/
+│   └── collect_data.py               # Reproducible arXiv API data collection script
+└── README.md
